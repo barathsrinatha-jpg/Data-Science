@@ -85,6 +85,13 @@ with tab1:
             else:
                 st.success("Low risk: a normal reminder is enough.")
             st.caption("Prediction time: " + str(round(seconds * 1000)) + " ms")
+
+            # chart: the risk score of this patient next to the real no-show rate of the risk groups
+            groups = pd.read_csv("reports/risk_groups.csv", index_col=0)["no_show_rate"]
+            chart = pd.DataFrame({"No-show %": [round(score * 100), groups["Low"], groups["Medium"], groups["High"]]},
+                                 index=["1 This patient (risk score)", "2 Low risk group", "3 Medium risk group", "4 High risk group"])   # numbers keep the order
+            st.bar_chart(chart)
+            st.caption("The bars of the groups are the real no-show rates in the past data.")
         except Exception as error:
             st.error("The risk could not be calculated. Please check the inputs. (" + str(error) + ")")
 
@@ -97,13 +104,16 @@ with tab2:
     days = c3.slider("Number of days", 1, 30, 14)
     capacity = c4.number_input("Appointments per specialist per day", min_value=1, max_value=50, value=10)
 
+    if scope == "All specialties":
+        model, history = demand_info["overall_model"], demand_info["history"]["all"]
+    else:
+        model, history = demand_info["specialty_models"][scope], demand_info["history"][scope]
+    st.write("Appointments per day before the chosen date (last 120 days)")
+    st.line_chart(history[:pd.Timestamp(start_after)].tail(120))
+
     if st.button("Forecast"):
         try:
             with st.spinner("Forecasting..."):
-                if scope == "All specialties":
-                    model, history = demand_info["overall_model"], demand_info["history"]["all"]
-                else:
-                    model, history = demand_info["specialty_models"][scope], demand_info["history"][scope]
                 values = list(history[:pd.Timestamp(start_after)].values)       # the appointments until the chosen date
                 day, rows = pd.Timestamp(start_after), []
                 for _ in range(days):
@@ -131,20 +141,27 @@ with tab2:
 
 # ---------------------------------------------------------------- insights
 with tab3:
-    st.subheader("Model results")
-    c1, c2 = st.columns(2)
-    c1.write("No-show models")
-    c1.dataframe(pd.read_csv("reports/classification_results.csv", index_col=0))
-    c2.write("Forecast models")
-    c2.dataframe(pd.read_csv("reports/forecast_results.csv", index_col=0))
-
     st.subheader("Main findings")
     st.write("* The place is the most important factor for no-shows (fake looking place names have about 50% no-shows, real cities about 9%).")
     st.write("* Missing specialty, physiotherapy and psychotherapy have more no-shows. SMS reminders do not change the no-show rate.")
     st.write("* The patients with a High risk score (0.6 or more) are 41% of the appointments but have 71% of the no-shows.")
     st.write("* Thursday is the busiest day and Sunday the quietest. Psychotherapy, speech therapy and physiotherapy are the biggest specialties.")
 
-    st.subheader("Charts")
-    for image in ["feature_importance", "confusion_matrix", "eda_no_show_groups", "eda_daily_demand", "eda_specialty_city", "forecast_vs_actual",
-                  "forecast_feature_importance"]:
-        st.image("charts/" + image + ".png")
+    st.subheader("No-show: what matters?")
+    c1, c2 = st.columns(2)
+    c1.image("charts/feature_importance.png", caption="Top factors for no-show")
+    c2.image("charts/confusion_matrix.png", caption="Confusion matrix of the best model")
+    st.image("charts/eda_no_show_groups.png", caption="No-show rate by group")
+
+    st.subheader("Demand: patterns and forecast")
+    st.image("charts/eda_daily_demand.png", caption="Appointments per day, by weekday and by month")
+    st.image("charts/eda_specialty_city.png", caption="Appointments by specialty and by city")
+    c3, c4 = st.columns(2)
+    c3.image("charts/forecast_vs_actual.png", caption="Forecast and real values in the test period")
+    c4.image("charts/forecast_feature_importance.png", caption="Features used by the forecast model")
+
+    st.subheader("Model results")
+    st.write("No-show models")
+    st.dataframe(pd.read_csv("reports/classification_results.csv", index_col=0), width="stretch")
+    st.write("Forecast models")
+    st.dataframe(pd.read_csv("reports/forecast_results.csv", index_col=0), width="stretch")
