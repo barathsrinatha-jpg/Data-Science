@@ -1,4 +1,4 @@
-risk,appointments,no_show_rate
-Low,8768,8.0
-Medium,6575,37.3
-High,6576,57.9
+risk,appointments,no_show_rate,share of appointments %
+Low,10226,9.8,46.7
+Medium,2638,37.6,12.0
+High,9055,54.9,41.3
