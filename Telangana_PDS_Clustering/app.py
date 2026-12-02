@@ -10,75 +10,55 @@ from streamlit_folium import st_folium
 st.set_page_config(page_title="Telangana PDS Analytics", layout="wide")
 
 
-# ---------- load the data (cached so the dashboard stays fast) ----------
+# ---------- load the data (st.cache_data keeps the dashboard fast) ----------
 @st.cache_data
 def load_data():
     shops = pd.read_csv("data/processed/shop_clusters.csv")
     years = pd.read_csv("data/processed/shop_year_metrics.csv")
-    monthly = pd.read_csv("data/processed/district_monthly.csv", parse_dates=["date"])
     profile = pd.read_csv("reports/cluster_profile.csv")
-    return shops, years, monthly, profile
+    return shops, years, profile
 
 
-shops, years, monthly, profile = load_data()
+shops, years, profile = load_data()
 
 COLORS = {"Small Low-Volume Shops": "green", "Typical Steady Shops": "blue",
           "Portability Hubs": "red", "Volatile Shops": "orange"}
 
-# ---------- sidebar filters ----------
+# ---------- sidebar filters: district and year ----------
 st.sidebar.title("Filters")
 all_districts = sorted(shops["distName"].unique())
 chosen_districts = st.sidebar.multiselect("District (empty = all)", all_districts)
 chosen_year = st.sidebar.selectbox("Year", ["All years", 2023, 2024, 2025])
-chosen_clusters = st.sidebar.multiselect("Cluster", list(COLORS), default=list(COLORS))
+only_unusual = st.sidebar.checkbox("Only unusual shops (DBSCAN noise)")
 
-data = shops[shops["persona"].isin(chosen_clusters)]
+data = shops
 if chosen_districts:
     data = data[data["distName"].isin(chosen_districts)]
+if only_unusual:
+    data = data[data["is_noise"]]
 
-# for a single year, use the numbers of that year instead of the overall numbers
+# for one year, use the numbers of that year instead of the numbers of all years
 if chosen_year != "All years":
     this_year = years[years["year"] == chosen_year].drop(columns="year")
     data = data.drop(columns=["avg_cards", "avg_transactions", "utilization_ratio", "portability_share"])
     data = data.merge(this_year, on=["distCode", "shopNo"])
 
 st.title("Telangana Ration Shops Dashboard")
-st.write("Shop clusters (K-Means) and unusual shops (DBSCAN). Showing: " + str(len(data)) + " shops.")
 
 if len(data) == 0:
     st.warning("No shops match the filters.")
     st.stop()
 
-tab1, tab2, tab3, tab4 = st.tabs(["Overview", "Map", "Clusters", "Shop search"])
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Shops", len(data))
+c2.metric("Average utilization", str(round(data["utilization_ratio"].mean() * 100)) + "%")
+c3.metric("Average portability share", str(round(data["portability_share"].mean() * 100)) + "%")
+c4.metric("Unusual shops (DBSCAN)", int(data["is_noise"].sum()))
 
-# ---------- tab 1: overview ----------
+tab1, tab2, tab3 = st.tabs(["Map", "Clusters", "Shop search"])
+
+# ---------- tab 1: map coloured by cluster ----------
 with tab1:
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Shops", len(data))
-    c2.metric("Average utilization", str(round(data["utilization_ratio"].mean() * 100)) + "%")
-    c3.metric("Average portability share", str(round(data["portability_share"].mean() * 100)) + "%")
-    c4.metric("Unusual shops (DBSCAN)", int(data["is_noise"].sum()))
-
-    left, right = st.columns(2)
-    with left:
-        counts = data["persona"].value_counts().reset_index()
-        counts.columns = ["persona", "shops"]
-        st.plotly_chart(px.bar(counts, x="persona", y="shops", color="persona", color_discrete_map=COLORS,
-                               title="Shops per cluster"), width="stretch")
-    with right:
-        trend = monthly if not chosen_districts else monthly[monthly["distName"].isin(chosen_districts)]
-        trend = trend.groupby("date")[["noOfTrans", "otherShopTransCnt"]].sum().reset_index()
-        trend["Portability share (%)"] = 100 * trend["otherShopTransCnt"] / trend["noOfTrans"]
-        st.plotly_chart(px.line(trend, x="date", y="Portability share (%)", title="Portability share by month"),
-                        width="stretch")
-
-    st.subheader("By district")
-    by_district = data.groupby("distName").agg(shops=("shopNo", "count"), utilization=("utilization_ratio", "mean"),
-                                               portability=("portability_share", "mean"), unusual=("is_noise", "sum"))
-    st.dataframe(by_district.round(3).sort_values("portability", ascending=False))
-
-# ---------- tab 2: map ----------
-with tab2:
     st.subheader("Shops coloured by cluster")
     on_map = data[data["gps_ok"]]
     max_shops = st.slider("Maximum number of shops on the map", 500, 5000, 2000, step=500)
@@ -94,23 +74,23 @@ with tab2:
     st.write("Green = Small Low-Volume, Blue = Typical Steady, Red = Portability Hubs, Orange = Volatile")
     st_folium(m, height=550, width=1100, returned_objects=[])
 
-# ---------- tab 3: clusters ----------
-with tab3:
+# ---------- tab 2: clusters ----------
+with tab2:
+    left, right = st.columns(2)
+    with left:
+        counts = data["persona"].value_counts().reset_index()
+        counts.columns = ["persona", "shops"]
+        st.plotly_chart(px.bar(counts, x="persona", y="shops", color="persona", color_discrete_map=COLORS,
+                               title="Shops per cluster"), width="stretch")
+    with right:
+        st.plotly_chart(px.scatter(data.sample(min(5000, len(data)), random_state=1), x="PC1", y="PC2", color="persona",
+                                   color_discrete_map=COLORS, opacity=0.6, title="Shops in PCA space"), width="stretch")
+
     st.subheader("Cluster profiles (mean of every feature)")
     st.dataframe(profile.set_index("persona").drop(columns="cluster").round(3).T)
 
-    st.plotly_chart(px.scatter(data.sample(min(5000, len(data)), random_state=1), x="PC1", y="PC2", color="persona",
-                               color_discrete_map=COLORS, opacity=0.6, title="Shops in PCA space"), width="stretch")
-
-    st.subheader("Shops to review")
-    st.write("High = DBSCAN noise and far from the cluster utilization. Medium = only one of the two. "
-             "A flag is only a lead for a field visit, not proof of fraud.")
-    review = data[data["review_priority"] != "Normal"].sort_values("util_z", key=abs, ascending=False)
-    st.dataframe(review[["review_priority", "distName", "officeName", "shopNo", "persona", "avg_cards",
-                         "utilization_ratio", "portability_share", "util_z"]].round(3))
-
-# ---------- tab 4: shop search ----------
-with tab4:
+# ---------- tab 3: shop search ----------
+with tab3:
     st.subheader("Compare a shop with its cluster")
     shop_no = st.number_input("Enter a shop number (shopNo), for example 1901001", min_value=0, value=0, step=1)
 
@@ -124,10 +104,6 @@ with tab4:
             st.write("**" + shop["officeName"] + ", " + shop["distName"] + "**  |  cluster: **" + shop["persona"] + "**")
             if shop["is_noise"]:
                 st.error("This is an unusual shop (DBSCAN noise).")
-            elif shop["review_priority"] == "Medium":
-                st.warning("This shop is far from its cluster in utilization.")
-            else:
-                st.success("This shop behaves like the other shops in its cluster.")
 
             features = ["avg_cards", "avg_transactions", "utilization_ratio", "portability_share",
                         "rice_per_card", "wheat_share", "volatility_monthly", "volatility_yearly"]

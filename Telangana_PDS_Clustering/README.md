@@ -3,17 +3,18 @@
 This project looks at about 17,000 Fair Price Shops (ration shops) of the Telangana Public Distribution System.
 I join three open datasets (transactions, ration card status, shop locations) for 2023 to May 2025, explore them,
 group the shops into behaviour types with **PCA and K-Means**, find unusual shops with **DBSCAN**, and show the results
-in a **Streamlit** dashboard with a map.
+in a **Streamlit** dashboard with a Folium map.
 
 ## Files
 
 | File / folder | What it is |
 |---|---|
-| `Telangana_PDS_Clustering.ipynb` | The analysis: loading, joining, EDA, features, PCA, K-Means, DBSCAN, profiling |
+| `Telangana_PDS_Clustering.ipynb` | The analysis: loading, joining, EDA, features, scaling, PCA, K-Means, DBSCAN, cluster profiles, purity, maps |
 | `app.py` | Streamlit dashboard |
 | `download_data.py` | Downloads the raw CSV files from the portal |
-| `reports/Final_Report.md` | Final report with cluster insights and recommendations |
-| `reports/` | Cluster profile and the list of shops to review (CSV) |
+| `reports/Final_Report.md` | Final report: cluster insights and recommendations |
+| `reports/cluster_profile.csv` | Mean of every feature for every cluster |
+| `reports/unusual_shops.csv` | The unusual shops found by DBSCAN |
 | `data/processed/` | Results of the notebook, used by the dashboard |
 | `charts/` | Charts saved by the notebook |
 | `data/raw/` | Raw monthly files (not uploaded to GitHub, they are about 110 MB) |
@@ -27,7 +28,7 @@ jupyter notebook Telangana_PDS_Clustering.ipynb
 streamlit run app.py
 ```
 
-Run the notebook first (Kernel > Restart and Run All). The dashboard reads the files it saves.
+Run the notebook first (Kernel > Restart and Run All); the dashboard reads the files it saves.
 The processed results are already in the repository, so `streamlit run app.py` also works without the download.
 
 Data pages on the Telangana Open Data Portal:
@@ -37,11 +38,12 @@ Data pages on the Telangana Open Data Portal:
 
 ## Steps
 
-1. Loaded the monthly files with a loop into yearly and then master tables, and joined the three tables.
-2. EDA: portability trend, cards vs transactions, rice and wheat by district, seasonality.
-3. Created 8 shop-level features (utilization ratio, portability share, rice per card, wheat share, volatility and more) and picked 5 for clustering.
-4. Scaled the features (`StandardScaler`), used PCA for plots, K-Means with 4 clusters (elbow curve and silhouette score) and DBSCAN for noise shops.
-5. Profiled the clusters, checked purity against urban/rural, and applied the clusters to policy, fraud and logistics questions.
+1. **Data:** a loop reads the monthly files into yearly tables and then into master tables; the three tables are joined on shopNo and distCode (and month and year).
+2. **EDA:** growth of other shop transactions (portability), cards vs transactions, rice and wheat by district (histograms and boxplots), seasonality.
+3. **Features:** utilization ratio, commodity intensity (wheat share), volatility (std over the months and over the years), average cards, portability share and more. Five features were chosen for the clustering because the others were almost copies of them.
+4. **Models:** `StandardScaler`, PCA for the plots, K-Means (elbow curve and silhouette score, 4 clusters) and DBSCAN for the unusual shops.
+5. **Cluster profiles and evaluation:** the mean of every feature per cluster, and the cluster purity against urban/rural.
+6. **Maps:** a hotspot map in the notebook and the Folium map in the dashboard.
 
 ## Results
 
@@ -60,13 +62,12 @@ Data pages on the Telangana Open Data Portal:
 | Volatile Shops | 839 | 472 | 54% | 51% |
 
 ## Dashboard
-* Filters for district, year and cluster
-* Overview numbers and charts
-* Map with shops coloured by cluster (Folium)
-* Cluster profiles and the list of shops to review
-* Shop search: enter a `shopNo` to compare the shop with its cluster average
+* Filters: district and year (plus a box to show only the unusual shops)
+* **Map:** the shops coloured by cluster (Folium)
+* **Clusters:** shops per cluster, PCA plot and the profile of every cluster
+* **Shop search:** enter a `shopNo` to compare the shop with the average of its cluster
 
 ## Limits
 * The urban/rural label is my assumption (Hyderabad, Medchal and Ranga Reddy are urban).
-* There are no confirmed fraud cases, so the flags are only leads for inspection.
+* There are no confirmed problem cases, so the unusual shops are only leads for inspection.
 * The silhouette score is modest; shop behaviour is a smooth spread rather than separate groups.
