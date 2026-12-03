@@ -43,7 +43,7 @@ Data pages on the Telangana Open Data Portal:
 3. **Features:** utilization ratio, commodity intensity (wheat share), volatility (std over the months and over the years), average cards, portability share and more. Five features were chosen for the clustering because the others were almost copies of them.
 4. **Models:** `StandardScaler`, PCA for the plots, K-Means (elbow curve and silhouette score, 4 clusters) and DBSCAN for the unusual shops.
 5. **Cluster profiles and evaluation:** the mean of every feature per cluster, and the cluster purity against urban/rural.
-6. **Maps:** a hotspot map in the notebook and the Folium map in the dashboard.
+6. **Maps:** a map coloured by cluster and a hotspot map for every cluster type in the notebook, and the Folium map in the dashboard.
 
 ## Results
 
@@ -63,7 +63,7 @@ Data pages on the Telangana Open Data Portal:
 
 ## Dashboard
 * Filters: district and year (plus a box to show only the unusual shops)
-* **Map:** the shops coloured by cluster (Folium)
+* **Map:** the shops coloured by cluster ID (Folium)
 * **Clusters:** shops per cluster, PCA plot and the profile of every cluster
 * **Shop search:** enter a `shopNo` to compare the shop with the average of its cluster
 

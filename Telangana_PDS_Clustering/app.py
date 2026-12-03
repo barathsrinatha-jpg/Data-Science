@@ -68,10 +68,11 @@ with tab1:
 
     m = folium.Map(location=[on_map["latitude"].median(), on_map["longitude"].median()], zoom_start=7, tiles="OpenStreetMap")
     for _, row in on_map.iterrows():
-        text = row["officeName"] + " | shop " + str(row["shopNo"]) + " | " + row["persona"]
+        text = row["officeName"] + " | shop " + str(row["shopNo"]) + " | cluster " + str(row["cluster"]) + ": " + row["persona"]
         folium.CircleMarker([row["latitude"], row["longitude"]], radius=3, color=COLORS[row["persona"]],
                             fill=True, tooltip=text).add_to(m)
-    st.write("Green = Small Low-Volume, Blue = Typical Steady, Red = Portability Hubs, Orange = Volatile")
+    ids = shops.groupby("persona")["cluster"].first()
+    st.write("  |  ".join("Cluster " + str(ids[p]) + " = " + p + " (" + COLORS[p] + ")" for p in COLORS))
     st_folium(m, height=550, width=1100, returned_objects=[])
 
 # ---------- tab 2: clusters ----------
