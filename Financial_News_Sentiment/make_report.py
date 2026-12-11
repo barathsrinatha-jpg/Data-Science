@@ -28,11 +28,14 @@ def picture(path, width_cm):
 
 
 def results_table():
-    rows = [["Model", "Accuracy", "Macro F1", "Bearish recall", "Bullish recall", "Neutral recall"]]
+    # P = precision, R = recall of every class
+    classes = ["Bearish", "Bullish", "Neutral"]
+    rows = [["Model", "Accuracy", "Macro F1"] + [c + " " + m for c in classes for m in ["P", "R"]]]
+    columns = ["accuracy", "macro_f1"] + [c + " " + m for c in classes for m in ["precision", "recall"]]
     for name, r in results.iterrows():
-        rows.append([name] + [f"{r[c]:.3f}" for c in ["accuracy", "macro_f1", "Bearish recall", "Bullish recall", "Neutral recall"]])
+        rows.append([name] + [f"{r[c]:.3f}" for c in columns])
     return Table(rows, style=[("GRID", (0, 0), (-1, -1), 0.5, colors.grey), ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
-                              ("FONTSIZE", (0, 0), (-1, -1), 8.5)])
+                              ("FONTSIZE", (0, 0), (-1, -1), 7.5)])
 
 
 # the best baseline model (without FinBERT) and the numbers that are written in the text
@@ -51,7 +54,8 @@ story = [
     heading("2. Results on the validation data"),
     results_table(),
     Spacer(1, 8),
-    picture("charts/model_comparison.png", 13),
+    picture("charts/model_comparison.png", 11),
+    picture("charts/class_precision_recall.png", 17),
     heading("3. Which RNN variant works best and why"),
     text(f"The {best} is the best baseline (macro F1 {best_f1:.3f}), with the LSTM very close "
          f"({results.loc['LSTM', 'macro_f1']:.3f}) and the Simple RNN weakest ({results.loc['Simple RNN', 'macro_f1']:.3f}). "
@@ -71,7 +75,7 @@ story = [
     heading("6. Streamlit app"),
     text("A text box for a tweet or headline, a choice of the baseline model or FinBERT, the predicted sentiment with the "
          "probabilities and a bar chart, and the class distribution of the validation data."),
-    picture("charts/streamlit_app.jpg", 9),
+    picture("charts/streamlit_app.jpg", 5.5),
     text("Limits: only train and validation splits are given, so the scores may be slightly optimistic; every model was trained once."),
 ]
 
