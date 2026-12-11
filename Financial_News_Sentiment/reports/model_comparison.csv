@@ -1,0 +1,5 @@
+,accuracy,macro_f1,Bearish precision,Bearish recall,Bullish precision,Bullish recall,Neutral precision,Neutral recall
+Simple RNN,0.7852,0.6941,0.5807,0.5389,0.6843,0.6253,0.8523,0.8883
+LSTM,0.8057,0.7312,0.6105,0.6369,0.7073,0.6716,0.8787,0.8838
+GRU,0.8149,0.7366,0.6645,0.5937,0.7254,0.6674,0.8672,0.9087
+FinBERT,0.8719,0.8363,0.7188,0.8473,0.8036,0.8358,0.9367,0.8883
