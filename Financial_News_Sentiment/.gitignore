@@ -1,0 +1,3 @@
+models/finbert_finetuned/
+__pycache__/
+.ipynb_checkpoints/
