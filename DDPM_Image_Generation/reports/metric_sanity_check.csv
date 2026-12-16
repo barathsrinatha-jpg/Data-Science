@@ -1,0 +1,4 @@
+images,FID,IS,precision,recall
+real training images,9.876,9.582,0.697,0.694
+blurred real images,157.869,2.261,0.707,0.014
+random noise,444.695,1.193,0.0,0.0

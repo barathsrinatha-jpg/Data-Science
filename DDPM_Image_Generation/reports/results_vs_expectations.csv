@@ -1,0 +1,6 @@
+expectation,brief,this project
+FID of a well trained DDPM on CIFAR-10,about 3 to 10 (paper: 3.17 after a very long training),"FID 63.6 (DDIM 100 steps, 30 epochs only, own Inception copy)"
+Ranking by FID,"Diffusion > VAE > Autoencoder (DCGAN close in FID, but less diverse)","DDPM (linear, no attention) < DCGAN < DDPM (cosine + attention + EMA) < VAE < Autoencoder  (best on the left)"
+DDIM with ~50 steps,comparable FID with 10 to 20 times fewer steps than DDPM,FID 81.8 with 50 steps vs 55.3 with 1000 steps
+Training stability,diffusion smoother than DCGAN,see the table of Step 9
+Visual progression,"blobs at the start, recognizable shapes at the end",see the progression figure of Step 5

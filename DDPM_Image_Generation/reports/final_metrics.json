@@ -1,0 +1,42 @@
+{
+ "Autoencoder": {
+  "FID": 172.7827691124754,
+  "IS": 2.4802749872207643,
+  "precision": 0.36319997906684875,
+  "recall": 0.004600000102072954,
+  "parameters (million)": 2.370307,
+  "training minutes": 2.5298448046048483
+ },
+ "VAE": {
+  "FID": 151.8713931106172,
+  "IS": 2.2004368543624877,
+  "precision": 0.6631999611854553,
+  "recall": 0.0015999999595806003,
+  "parameters (million)": 2.894723,
+  "training minutes": 5.1113525390625
+ },
+ "DCGAN": {
+  "FID": 51.23799727955753,
+  "IS": 4.182420682907105,
+  "precision": 0.6857999563217163,
+  "recall": 0.23799999058246613,
+  "parameters (million)": 1.732292,
+  "training minutes": 10.296125713984171
+ },
+ "DDPM (linear, no attention)": {
+  "FID": 41.37074924745974,
+  "IS": 4.863142776489258,
+  "precision": 0.7037999629974365,
+  "recall": 0.3511999845504761,
+  "parameters (million)": 6.140675,
+  "training minutes": 62.027255511283876
+ },
+ "DDPM (cosine + attention + EMA)": {
+  "FID": 63.59897822493514,
+  "IS": 4.703699016571045,
+  "precision": 0.6577999591827393,
+  "recall": 0.4213999807834625,
+  "parameters (million)": 6.803715,
+  "training minutes": 76.18748548825582
+ }
+}

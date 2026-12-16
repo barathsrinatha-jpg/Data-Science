@@ -1,0 +1,4 @@
+,variation (std / mean),worst spike (max / median)
+DDPM loss,0.191,1.7951
+DCGAN discriminator loss,1.4734,23.7755
+DCGAN generator loss,0.3067,2.6649

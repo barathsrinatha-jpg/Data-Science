@@ -1,0 +1,6 @@
+model,FID,IS,precision,recall,parameters (million),training minutes
+Autoencoder,172.7828,2.4803,0.3632,0.0046,2.3703,2.5298
+VAE,151.8714,2.2004,0.6632,0.0016,2.8947,5.1114
+DCGAN,51.238,4.1824,0.6858,0.238,1.7323,10.2961
+"DDPM (linear, no attention)",41.3707,4.8631,0.7038,0.3512,6.1407,62.0273
+DDPM (cosine + attention + EMA),63.599,4.7037,0.6578,0.4214,6.8037,76.1875
