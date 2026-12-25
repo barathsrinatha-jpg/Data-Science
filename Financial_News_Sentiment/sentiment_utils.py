@@ -16,16 +16,19 @@ LABELS = ["Bearish", "Bullish", "Neutral"]   # label 0, 1 and 2 of the dataset
 MAX_LEN = 40                                  # the longest tweet has 32 words
 
 
-# ------------------------------------------------------------------ 1. data loading
+# ----------------------------------------------------------- 1. data loading
 def load_data():
     """Return the official train and validation splits as two tables."""
     dataset = load_dataset("zeroshot/twitter-financial-news-sentiment")
     return dataset["train"].to_pandas(), dataset["validation"].to_pandas()
 
 
-# ------------------------------------------------------------------ 2. preprocessing
+# ----------------------------------------------------------- 2. preprocessing
 def clean_text(text):
-    """Remove urls, @mentions and extra spaces. Tickers ($aapl) and numbers are kept."""
+    """Remove urls, @mentions and extra spaces.
+
+    Tickers ($aapl) and numbers are kept.
+    """
     text = text.lower()
     text = re.sub(r"http\S+", " ", text)      # urls
     text = re.sub(r"@\w+", " ", text)         # mentions
@@ -63,31 +66,36 @@ def encode_texts(texts, vocab):
     """
     rows = []
     for text in texts:
-        ids = [vocab.get(word, 1) for word in tokenize(clean_text(text))][:MAX_LEN]
+        words = tokenize(clean_text(text))
+        ids = [vocab.get(word, 1) for word in words][:MAX_LEN]
         rows.append([0] * (MAX_LEN - len(ids)) + ids)
     return torch.tensor(rows)
 
 
-# ------------------------------------------------------------------ 3. the baseline model
+# ----------------------------------------------------------- 3. baseline model
 class SentimentRNN(nn.Module):
-    """Embedding -> RNN / LSTM / GRU -> dropout -> linear layer with 3 outputs."""
+    """Embedding -> RNN / LSTM / GRU -> dropout -> 3 output scores."""
 
-    def __init__(self, vocab_size, layer="lstm", embed_dim=100, hidden_size=128):
+    def __init__(self, vocab_size, layer="lstm", embed_dim=100,
+                 hidden_size=128):
         super().__init__()
-        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)   # word number -> vector
+        # word number -> vector
+        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
         layers = {"rnn": nn.RNN, "lstm": nn.LSTM, "gru": nn.GRU}
-        self.rnn = layers[layer](embed_dim, hidden_size, batch_first=True)    # reads the words one by one
-        self.dropout = nn.Dropout(0.4)                                        # against overfitting
-        self.output = nn.Linear(hidden_size, 3)                               # 3 classes
+        # reads the words one by one
+        self.rnn = layers[layer](embed_dim, hidden_size, batch_first=True)
+        self.dropout = nn.Dropout(0.4)              # against overfitting
+        self.output = nn.Linear(hidden_size, 3)     # 3 classes
 
     def forward(self, x):
         vectors = self.embedding(x)
         all_steps, _ = self.rnn(vectors)
-        last_step = all_steps[:, -1, :]        # the summary after reading the last word
+        # the summary after reading the last word
+        last_step = all_steps[:, -1, :]
         return self.output(self.dropout(last_step))
 
 
-# ------------------------------------------------------------------ 4. inference
+# ----------------------------------------------------------- 4. inference
 def predict_rnn(model, vocab, texts):
     """Probabilities of Bearish, Bullish and Neutral for every text."""
     device = next(model.parameters()).device
@@ -102,9 +110,10 @@ def predict_bert(model, tokenizer, texts):
     device = next(model.parameters()).device
     model.eval()
     probabilities = []
-    for start in range(0, len(texts), 64):                     # 64 texts at a time
+    for start in range(0, len(texts), 64):          # 64 texts at a time
         batch = [clean_text(t) for t in texts[start:start + 64]]
-        inputs = tokenizer(batch, padding=True, truncation=True, max_length=64, return_tensors="pt").to(device)
+        inputs = tokenizer(batch, padding=True, truncation=True,
+                           max_length=64, return_tensors="pt").to(device)
         with torch.no_grad():
             logits = model(**inputs).logits
         probabilities.append(torch.softmax(logits, dim=1).cpu().numpy())
@@ -123,9 +132,11 @@ def predict_paragraph(predict, paragraph):
     """Sentiment of a whole paragraph.
 
     The paragraph is split into sentences, every sentence is predicted and the
-    probabilities are averaged. `predict` is a function: list of texts -> probabilities.
+    probabilities are averaged. `predict` is a function:
+    list of texts -> probabilities.
     Returns (sentences, probabilities per sentence, average probabilities).
     """
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", paragraph) if s.strip()]
+    parts = re.split(r"(?<=[.!?])\s+|\n+", paragraph)
+    sentences = [s.strip() for s in parts if s.strip()]
     probabilities = predict(sentences)
     return sentences, probabilities, probabilities.mean(axis=0)
